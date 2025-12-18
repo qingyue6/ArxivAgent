@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arXiv论文检索与排序系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            background: white;
+            position: relative;
+        }
+        
+        .sidebar {
+            width: 350px;
+            min-width: 350px;
+            max-width: 350px;
+            background: #f8f9fa;
+            border-right: 2px solid #e9ecef;
+            padding: 20px;
+            overflow-y: auto;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+        
+        .sidebar-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .sidebar-header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .search-section {
+            padding: 0;
+        }
+        
+        .main-content {
+            margin-left: 350px;
+            width: calc(100% - 350px);
+            padding: 20px;
+            background: white;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            display: block;
+            position: relative;
+        }
+        
+        .main-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .main-header h2 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        
+        .main-header p {
+            opacity: 0.9;
+            font-size: 1em;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .sidebar .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .subjects-container {
+            margin-top: 10px;
+        }
+        
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+        }
+        
+        .subject-checkbox {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        
+        .subject-checkbox:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        .subject-checkbox input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .subject-checkbox input[type="checkbox"]:checked + span {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .subject-checkbox:has(input[type="checkbox"]:checked) {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        /* 兼容性：为不支持:has()的浏览器添加类 */
+        .subject-checkbox.checked {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        .custom-subjects {
+            margin-top: 10px;
+        }
+        
+        .btn-small {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+        
+        .btn-small:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .sidebar .btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .keyword-section {
+            margin-bottom: 20px;
+        }
+        
+        .keyword-section h3 {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .keywords-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 8px;
+        }
+        
+        .keyword-checkbox {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        
+        .keyword-checkbox:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        .keyword-checkbox input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .keyword-checkbox input[type="checkbox"]:checked + span {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .keyword-checkbox.checked {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                max-width: 100%;
+                position: relative;
+                height: auto;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results-section {
+            padding: 0;
+            width: 100%;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        #results {
+            width: 100%;
+            position: relative;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .sort-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .sort-controls select {
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .paper-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: box-shadow 0.3s, transform 0.2s;
+            width: 100%;
+            box-sizing: border-box;
+            position: relative;
+        }
+        
+        .paper-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .paper-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .paper-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .paper-title a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .paper-title a:hover {
+            text-decoration: underline;
+        }
+        
+        .relevance-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .paper-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .paper-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .paper-summary-section {
+            margin-bottom: 15px;
+        }
+        
+        .summary-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .summary-toggle-btn {
+            padding: 6px 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .summary-toggle-btn:hover {
+            background: #f0f0ff;
+        }
+        
+        .summary-toggle-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .paper-summary {
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .paper-summary.translated {
+            color: #444;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .paper-categories {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .category-tag {
+            background: #e9ecef;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            color: #495057;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧导航栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>📚 arXiv检索</h1>
+                <p>AI智能排序系统</p>
+            </div>
+            
+            <div class="search-section">
+            <form id="searchForm">
+                <div class="form-group">
+                    <label for="date">查询日期 *</label>
+                    <input type="date" id="date" name="date" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>arXiv主题 *</label>
+                    <div class="subjects-container">
+                        <div class="subjects-actions" style="margin-bottom: 10px; display: flex; gap: 10px;">
+                            <button type="button" class="btn-small" onclick="selectAllSubjects()" style="padding: 6px 15px; font-size: 0.9em;">
+                                全选
+                            </button>
+                            <button type="button" class="btn-small" onclick="clearAllSubjects()" style="padding: 6px 15px; font-size: 0.9em; background: #dc3545;">
+                                清除
+                            </button>
+                        </div>
+                        <div class="subjects-grid">
+                            <label class="subject-checkbox">
+                                <input type="checkbox" value="cs.AI" class="subject-input">
+                                <span>cs.AI (人工智能)</span>
+                            </label>
+                            <label class="subject-checkbox">
+                                <input type="checkbox" value="cs.LG" class="subject-input">
+                                <span>cs.LG (机器学习)</span>
+                            </label>
+                            <label class="subject-checkbox">
+                                <input type="checkbox" value="cs.CV" class="subject-input">
+                                <span>cs.CV (计算机视觉)</span>
+                            </label>
+                            <label class="subject-checkbox">
+                                <input type="checkbox" value="cs.CL" class="subject-input">
+                                <span>cs.CL (计算语言学)</span>
+                            </label>
+                            <label class="subject-checkbox">
+                                <input type="checkbox" value="cs.RO" class="subject-input">
+                                <span>cs.RO (机器人学)</span>
+                            </label>
+                        </div>
+                        <div class="custom-subjects">
+                            <label for="customSubjects" style="font-size: 0.9em; color: #666; margin-bottom: 5px; display: block;">
+                                自定义主题 (用逗号分隔):
+                            </label>
+                            <input type="text" id="customSubjects" name="customSubjects" 
+                                   placeholder="例如: cs.HC, cs.MM" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                    </div>
+                    <input type="hidden" id="subjects" name="subjects" required>
+                </div>
+                
+                <button type="submit" class="btn" id="searchBtn">🔍 搜索论文</button>
+            </form>
+        </div>
+        </div>
+        
+        <!-- 右侧主要内容区域 -->
+        <div class="main-content">
+            <div class="main-header">
+                <h2>📄 论文列表</h2>
+                <p>检索结果将在此处显示</p>
+            </div>
+            
+            <div class="keyword-section" id="keywordSection" style="display: none; margin-bottom: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef;">
+                <h3 style="margin-bottom: 15px; color: #333; font-size: 1.2em;">📊 关键词评分与排序</h3>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">选择或输入关键词 *</label>
+                    
+                    <div class="keywords-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 15px; padding: 15px; background: white; border-radius: 6px; border: 1px solid #e9ecef;">
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="vision-language-action" class="keyword-input">
+                            <span>vision-language-action</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="world model" class="keyword-input">
+                            <span>world model</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="manipulation" class="keyword-input">
+                            <span>manipulation</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="humanoid" class="keyword-input">
+                            <span>humanoid</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="3D generation" class="keyword-input">
+                            <span>3D generation</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="scene generation" class="keyword-input">
+                            <span>scene generation</span>
+                        </label>
+                        <label class="keyword-checkbox">
+                            <input type="checkbox" value="video generation" class="keyword-input">
+                            <span>video generation</span>
+                        </label>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 8px;">
+                        <input type="text" id="keywords" name="keywords" 
+                               placeholder="或手动输入关键词（用逗号分隔）" 
+                               style="flex: 1; padding: 12px; border: 2px solid #e9ecef; border-radius: 6px; font-size: 16px;">
+                        <button type="button" class="btn" id="scoreBtn" style="white-space: nowrap;">🎯 评分并排序</button>
+                    </div>
+                    <small style="color: #666; margin-top: 8px; display: block;">
+                        选择上方预定义关键词或手动输入，系统将对已检索的论文进行相关性评分并按相关性排序
+                    </small>
+                </div>
+            </div>
+            
+            <div class="results-section">
+                <div id="message"></div>
+                <div id="stats" style="display: none;"></div>
+                <div id="controls" style="display: none;" class="controls">
+                    <div class="sort-controls">
+                        <label for="sortBy">排序方式:</label>
+                        <select id="sortBy" onchange="loadPapers()">
+                            <option value="date">按日期排序</option>
+                            <option value="relevance">按相关性排序</option>
+                        </select>
+                        <button class="btn" onclick="loadPapers()" style="padding: 8px 20px; font-size: 14px;">
+                            刷新列表
+                        </button>
+                    </div>
+                </div>
+                <div id="results"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchBtn = document.getElementById('searchBtn');
+        const scoreBtn = document.getElementById('scoreBtn');
+        const resultsDiv = document.getElementById('results');
+        const messageDiv = document.getElementById('message');
+        const statsDiv = document.getElementById('stats');
+        const controlsDiv = document.getElementById('controls');
+        const keywordSection = document.getElementById('keywordSection');
+        let currentDate = '';
+        
+        // 设置默认日期为今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('date').value = today;
+        
+        // 更新隐藏的subjects字段
+        function updateSubjectsField() {
+            const checkedSubjects = Array.from(document.querySelectorAll('.subject-input:checked'))
+                .map(cb => cb.value);
+            const customSubjects = document.getElementById('customSubjects').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s);
+            
+            const allSubjects = [...checkedSubjects, ...customSubjects];
+            document.getElementById('subjects').value = allSubjects.join(',');
+            
+            // 更新验证状态
+            const subjectsInput = document.getElementById('subjects');
+            if (allSubjects.length > 0) {
+                subjectsInput.setCustomValidity('');
+            } else {
+                subjectsInput.setCustomValidity('请至少选择一个主题');
+            }
+        }
+        
+        // 监听复选框变化
+        document.querySelectorAll('.subject-input').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                // 更新选中状态的视觉反馈
+                const label = this.closest('.subject-checkbox');
+                if (this.checked) {
+                    label.classList.add('checked');
+                } else {
+                    label.classList.remove('checked');
+                }
+                updateSubjectsField();
+            });
+        });
+        
+        // 监听自定义输入框变化
+        document.getElementById('customSubjects').addEventListener('input', updateSubjectsField);
+        
+        // 更新关键词输入框
+        function updateKeywordsField() {
+            // 获取所有预定义关键词的值（用于过滤）
+            const allPredefinedKeywords = Array.from(document.querySelectorAll('.keyword-input'))
+                .map(cb => cb.value);
+            
+            // 获取当前选中的预定义关键词
+            const checkedKeywords = Array.from(document.querySelectorAll('.keyword-input:checked'))
+                .map(cb => cb.value);
+            
+            // 获取输入框中的当前值
+            const currentInput = document.getElementById('keywords').value;
+            const currentKeywords = currentInput
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s);
+            
+            // 从当前输入中移除所有预定义关键词（不管是否选中）
+            // 只保留真正手动输入的关键词
+            const manualKeywords = currentKeywords.filter(k => !allPredefinedKeywords.includes(k));
+            
+            // 合并选中的预定义关键词和手动输入的关键词
+            const allKeywords = [...checkedKeywords, ...manualKeywords];
+            document.getElementById('keywords').value = allKeywords.join(', ');
+        }
+        
+        // 监听关键词复选框变化
+        document.querySelectorAll('.keyword-input').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                // 更新选中状态的视觉反馈
+                const label = this.closest('.keyword-checkbox');
+                if (this.checked) {
+                    label.classList.add('checked');
+                } else {
+                    label.classList.remove('checked');
+                }
+                updateKeywordsField();
+            });
+        });
+        
+        // 监听手动输入的关键词变化
+        document.getElementById('keywords').addEventListener('input', function() {
+            // 当手动输入时，同步更新复选框状态
+            const inputValue = this.value.split(',').map(s => s.trim()).filter(s => s);
+            const allPredefinedKeywords = Array.from(document.querySelectorAll('.keyword-input'))
+                .map(cb => cb.value);
+            
+            document.querySelectorAll('.keyword-input').forEach(checkbox => {
+                const label = checkbox.closest('.keyword-checkbox');
+                if (inputValue.includes(checkbox.value)) {
+                    // 如果输入框中包含这个预定义关键词，选中它
+                    if (!checkbox.checked) {
+                        checkbox.checked = true;
+                        label.classList.add('checked');
+                    }
+                } else if (allPredefinedKeywords.includes(checkbox.value)) {
+                    // 如果输入框中不包含这个预定义关键词，取消选中
+                    if (checkbox.checked) {
+                        checkbox.checked = false;
+                        label.classList.remove('checked');
+                    }
+                }
+            });
+        });
+        
+        // 全选主题
+        function selectAllSubjects() {
+            document.querySelectorAll('.subject-input').forEach(checkbox => {
+                checkbox.checked = true;
+                const label = checkbox.closest('.subject-checkbox');
+                label.classList.add('checked');
+            });
+            updateSubjectsField();
+        }
+        
+        // 清除所有选择
+        function clearAllSubjects() {
+            document.querySelectorAll('.subject-input').forEach(checkbox => {
+                checkbox.checked = false;
+                const label = checkbox.closest('.subject-checkbox');
+                label.classList.remove('checked');
+            });
+            document.getElementById('customSubjects').value = '';
+            updateSubjectsField();
+        }
+        
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // 更新主题字段
+            updateSubjectsField();
+            
+            const date = document.getElementById('date').value;
+            const subjectsStr = document.getElementById('subjects').value;
+            
+            const subjects = subjectsStr.split(',').map(s => s.trim()).filter(s => s);
+            
+            if (subjects.length === 0) {
+                showMessage('请至少选择一个主题', 'error');
+                return;
+            }
+            
+            // 格式化日期为YYYYMMDD
+            const dateFormatted = date.replace(/-/g, '');
+            currentDate = dateFormatted;
+            
+            searchBtn.disabled = true;
+            searchBtn.textContent = '搜索中...';
+            resultsDiv.innerHTML = '<div class="loading">正在搜索论文并翻译摘要，请稍候...</div>';
+            messageDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        date: dateFormatted,
+                        subjects: subjects
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(`成功找到 ${data.count} 篇论文，摘要翻译完成`, 'success');
+                    showStats(data.count, '');
+                    controlsDiv.style.display = 'flex';
+                    keywordSection.style.display = 'block';
+                    // 直接显示搜索返回的论文
+                    displayPapers(data.papers);
+                } else {
+                    showMessage('搜索失败: ' + (data.error || '未知错误'), 'error');
+                }
+            } catch (error) {
+                showMessage('搜索出错: ' + error.message, 'error');
+            } finally {
+                searchBtn.disabled = false;
+                searchBtn.textContent = '🔍 搜索论文';
+            }
+        });
+        
+        // 关键词评分按钮
+        scoreBtn.addEventListener('click', async () => {
+            const keywords = document.getElementById('keywords').value.trim();
+            
+            if (!keywords) {
+                showMessage('请输入关键词', 'error');
+                return;
+            }
+            
+            if (!currentDate) {
+                showMessage('请先搜索论文', 'error');
+                return;
+            }
+            
+            scoreBtn.disabled = true;
+            scoreBtn.textContent = '检查中...';
+            resultsDiv.innerHTML = '<div class="loading">正在检查数据库缓存...</div>';
+            
+            try {
+                // 先检查数据库中是否已有该关键词的评分结果
+                const checkResponse = await fetch('/api/check_keywords', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        date: currentDate,
+                        keywords: keywords
+                    })
+                });
+                
+                const checkData = await checkResponse.json();
+                
+                if (checkData.success && checkData.count > 0) {
+                    // 使用返回的结果（包括缓存的和新评分的）
+                    if (checkData.has_cached) {
+                        showMessage(`从缓存加载 ${checkData.count} 篇论文的评分结果`, 'success');
+                    } else {
+                        const cachedMsg = checkData.cached_count > 0 ? `（${checkData.cached_count} 篇使用缓存，${checkData.new_scored_count} 篇新评分）` : '';
+                        showMessage(`已完成 ${checkData.count} 篇论文的相关性评分${cachedMsg}`, 'success');
+                    }
+                    showStats(checkData.count, keywords);
+                    displayPapers(checkData.papers);
+                    document.getElementById('sortBy').value = 'relevance';
+                    scoreBtn.disabled = false;
+                    scoreBtn.textContent = '🎯 评分并排序';
+                    return;
+                }
+                
+                // 如果没有论文，说明需要先搜索
+                showMessage('请先搜索论文', 'error');
+                loadPapers();
+            } catch (error) {
+                showMessage('操作出错: ' + error.message, 'error');
+                loadPapers();
+            } finally {
+                scoreBtn.disabled = false;
+                scoreBtn.textContent = '🎯 评分并排序';
+            }
+        });
+        
+        function showMessage(text, type) {
+            messageDiv.innerHTML = `<div class="${type}">${text}</div>`;
+        }
+        
+        function showStats(count, keywords) {
+            statsDiv.innerHTML = `
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">论文总数</div>
+                        <div class="stat-value">${count}</div>
+                    </div>
+                    ${keywords ? `
+                    <div class="stat-item">
+                        <div class="stat-label">查询关键词</div>
+                        <div class="stat-value" style="font-size: 1em;">${keywords}</div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            statsDiv.style.display = 'block';
+        }
+        
+        async function loadPapers() {
+            const date = currentDate || document.getElementById('date').value.replace(/-/g, '');
+            const keywords = document.getElementById('keywords').value;
+            const sortBy = document.getElementById('sortBy')?.value || 'date';
+            const sortByRelevance = sortBy === 'relevance' && keywords;
+            
+            if (!date) {
+                return;
+            }
+            
+            try {
+                let url = `/api/papers?date=${date}`;
+                if (keywords && sortByRelevance) {
+                    url += `&keywords=${encodeURIComponent(keywords)}&sort_by_relevance=true`;
+                } else {
+                    url += `&sort_by_relevance=false`;
+                }
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayPapers(data.papers);
+                } else {
+                    resultsDiv.innerHTML = `<div class="error">加载失败: ${data.error || '未知错误'}</div>`;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">加载出错: ${error.message}</div>`;
+            }
+        }
+        
+        function displayPapers(papers) {
+            if (papers.length === 0) {
+                resultsDiv.innerHTML = '<div class="loading">没有找到论文</div>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = papers.map(paper => `
+                <div class="paper-card">
+                    <div class="paper-header">
+                        <div class="paper-title">
+                            <a href="${paper.pdf_url}" target="_blank">${paper.title}</a>
+                        </div>
+                        ${paper.relevance_score > 0 ? `
+                        <div class="relevance-badge">
+                            相关度: ${(paper.relevance_score * 100).toFixed(1)}%
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="paper-meta">
+                        <span>📅 ${paper.published}</span>
+                        <span>👤 ${paper.authors.slice(0, 3).join(', ')}${paper.authors.length > 3 ? '...' : ''}</span>
+                        <span>🏷️ ${paper.primary_category}</span>
+                    </div>
+                    <div class="paper-summary-section">
+                        ${paper.summary_translated ? `
+                        <div class="summary-toggle">
+                            <button class="summary-toggle-btn active" onclick="toggleSummary(this, '${paper.arxiv_id}')" data-lang="original">
+                                原文
+                            </button>
+                            <button class="summary-toggle-btn" onclick="toggleSummary(this, '${paper.arxiv_id}')" data-lang="translated">
+                                中文翻译
+                            </button>
+                        </div>
+                        ` : ''}
+                        <div class="paper-summary" id="summary-${paper.arxiv_id}">
+                            ${paper.summary}
+                        </div>
+                        ${paper.summary_translated ? `
+                        <div class="paper-summary translated" id="summary-translated-${paper.arxiv_id}" style="display: none;">
+                            ${paper.summary_translated}
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="paper-categories">
+                        ${paper.categories.map(cat => `<span class="category-tag">${cat}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 切换摘要显示（原文/翻译）
+        function toggleSummary(button, arxivId) {
+            const buttons = button.parentElement.querySelectorAll('.summary-toggle-btn');
+            const originalDiv = document.getElementById(`summary-${arxivId}`);
+            const translatedDiv = document.getElementById(`summary-translated-${arxivId}`);
+            
+            buttons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            
+            if (button.dataset.lang === 'translated') {
+                if (originalDiv) originalDiv.style.display = 'none';
+                if (translatedDiv) translatedDiv.style.display = 'block';
+            } else {
+                if (originalDiv) originalDiv.style.display = 'block';
+                if (translatedDiv) translatedDiv.style.display = 'none';
+            }
+        }
+        
+        // 页面加载时尝试加载已有论文
+        window.addEventListener('load', () => {
+            const date = document.getElementById('date').value.replace(/-/g, '');
+            if (date) {
+                currentDate = date;
+                loadPapers();
+            }
+        });
+    </script>
+</body>
+</html>
+
